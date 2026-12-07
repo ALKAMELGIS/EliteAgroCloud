@@ -348,7 +348,7 @@
       } else if(/ndvi|vegetation|field health|index time series|live index|الغطاء النباتي|صحة النبات/i.test(t)){
         var rowsV=[{field:'PIVOT 3',site:'Al Ain Pivots',ndvi_now:0.41,change:-0.18,likely_cause:ar?'المياه أقل 31% منذ 24 نوفمبر':'Water −31% since 24 Nov'},{field:'PIVOT 2',site:'Al Ain Pivots',ndvi_now:0.52,change:-0.11,likely_cause:ar?'المياه أقل 18%':'Water −18%'},{field:'P-07',site:'MH · Site 1',ndvi_now:0.48,change:-0.09,likely_cause:ar?'EC الخارج فوق 4.2':'EC out above 4.2'}];
         msg={content: ar?'**3 حقول** مفتوحة تفقد صحة الغطاء النباتي (NDVI آخر 30 يوماً مقابل الثلاثين قبلها). أكبر نزول في **PIVOT 3**، والمياه فيه أقل منذ 24 نوفمبر.':'**3 open fields** are losing vegetation health (NDVI, last 30 days against the 30 before). The biggest drop is **PIVOT 3**, where water fell after 24 Nov.',
-          artifacts:[{kind:'table',title:ar?'حقول ينخفض فيها NDVI':'Fields with falling NDVI',columns:['field','site','ndvi_now','change','likely_cause'],rows:rowsV,total:3,chart:{type:'bar',x:'field',y:['ndvi_now']}}],sources:[],
+          artifacts:[{kind:'table',title:ar?'حقول ينخفض فيها NDVI':'Fields with falling NDVI',subtitle:ar?'الحقول المفتوحة والبيفوتات · آخر 30 يوماً مقابل الثلاثين قبلها · Sentinel-2':'Open fields and pivots · last 30 days vs the 30 before · Sentinel-2',columns:['field','site','ndvi_now','change','likely_cause'],rows:rowsV,total:3,chart:{type:'bar',x:'field',y:['change']},highlight:'change',units:{ndvi_now:'',change:''},kpis:[{label:ar?'حقول تنخفض':'Fields falling',value:3,note:ar?'من 118 حقلاً مفتوحاً':'of 118 open fields',tone:'watch'},{label:ar?'أكبر نزول':'Largest drop',value:-0.18,note:'PIVOT 3',tone:'risk'},{label:ar?'متوسط NDVI الآن':'NDVI now, average',value:0.47,note:ar?'متوسط للغطاء':'moderate canopy',tone:'neutral'},{label:ar?'المياه في PIVOT 3':'Water at PIVOT 3',value:'−31%',note:ar?'منذ 24 نوفمبر':'since 24 Nov',tone:'risk'}],insights:[{tone:'risk',text:ar?'PIVOT 3 نزل 0.18 بعد خفض المياه 31% منذ 24 نوفمبر: أعد الري لمعدله وافحص الصمام.':'PIVOT 3 fell 0.18 after water was cut 31% on 24 Nov: restore the dose and check the valve.'},{tone:'watch',text:ar?'PIVOT 2 نزل 0.11 مع مياه أقل 18%: نفس السبب بدرجة أخف.':'PIVOT 2 fell 0.11 with 18% less water: the same cause, milder.'},{tone:'watch',text:ar?'P-07: EC الخارج فوق 4.2، غسل بالماء قد يعيد النمو.':'P-07: drain EC above 4.2; a leaching irrigation should bring it back.'}]}],sources:[],
           meta:META(['Read the question as: open fields and pivots with falling NDVI','Compared the field index for the last 30 days with the 30 before','Checked irrigation and EC/pH entries on the fields that fell','Built the table'],ar?['قارن بالموسم الماضي','المياه لكل بيفوت','سوّ مهام كشف للحقول الثلاثة']:['Compare with last season','Water per pivot','Create scouting tasks for the 3 fields'])};
       } else if(/missing|no .*entry|بدون إدخال|ناقص|لم ت?سجل/i.test(t)){
         var rowsM=[{field:'NH-02',site:'AD · Site 1',missing:'EC/pH, Irrigation'},{field:'GH-02',site:'MH · Site 1',missing:'Harvest'},{field:'P-04',site:'MH · Site 1',missing:'EC/pH'}];
@@ -358,7 +358,7 @@
       } else if(/weather|طقس|et₀|rain|مطر/i.test(t)){
         var rowsW=[{site:'MH · Site 1',max_temp_c:29.4,min_temp_c:17.8,rain_mm:0,wind_kmh:14,et0_mm:31.2},{site:'AD · Site 1',max_temp_c:30.1,min_temp_c:18.6,rain_mm:2.4,wind_kmh:17,et0_mm:33.0},{site:'Al Ain Pivots',max_temp_c:31.0,min_temp_c:15.9,rain_mm:0,wind_kmh:19,et0_mm:35.6}];
         msg={content: ar?'الأسبوع الماضي كان جافاً تقريباً (أمطار **2.4 مم** في AD فقط). أعلى تبخر نتح في **Al Ain Pivots** (**35.6 مم**)، لذا الري المعطى هناك يجب أن يغطي ذلك.':'Last week was nearly dry (**2.4 mm** of rain, at AD only). ET₀ was highest at **Al Ain Pivots** (**35.6 mm**), so the water given there has to cover it.',
-          artifacts:[{kind:'table',title:ar?'الطقس لكل موقع — آخر 7 أيام':'Weather per site — last 7 days',columns:['site','max_temp_c','min_temp_c','rain_mm','wind_kmh','et0_mm'],rows:rowsW,total:3,chart:{type:'bar',x:'site',y:['et0_mm']}}],sources:[],
+          artifacts:[{kind:'table',title:ar?'الطقس لكل موقع — آخر 7 أيام':'Weather per site — last 7 days',subtitle:'Open-Meteo · '+(ar?'آخر 7 أيام':'last 7 days'),columns:['site','max_temp_c','min_temp_c','rain_mm','wind_kmh','et0_mm'],rows:rowsW,total:3,highlight:'et0_mm',units:{max_temp_c:'°C',min_temp_c:'°C',rain_mm:'mm',wind_kmh:'km/h',et0_mm:'mm'},kpis:[{label:ar?'أعلى حرارة':'Highest max',value:31,unit:'°C',note:'Al Ain Pivots',tone:'neutral'},{label:ar?'الأمطار':'Rain',value:2.4,unit:'mm',note:ar?'AD فقط':'AD only',tone:'watch'},{label:'ET₀',value:35.6,unit:'mm',note:'Al Ain Pivots',tone:'watch'},{label:ar?'العجز المائي':'Water deficit',value:33.2,unit:'mm',note:ar?'ET₀ ناقص المطر':'ET₀ minus rain',tone:'risk'}],insights:[{tone:'watch',text:ar?'الأسبوع جاف تقريباً: كل حاجة المحصول من الري.':'A nearly dry week: the crop needs all its water from irrigation.'},{tone:'good',text:ar?'لا أيام إجهاد حراري (≥38 °م) هذا الأسبوع.':'No heat-stress days (≥ 38 °C) this week.'}],chart:null}],sources:[],
           meta:META(['Read the question as: weather per site','Summed daily weather for the period (Open-Meteo archive)','Compared ET₀ with irrigation entries','Built the table'],ar?['قارن التبخر بالري لكل حقل','نفس الشي للشهر']:['ET₀ against water per field','Same for the month'])};
       } else if(/report/i.test(t)&&/ec\/ph|fertigation|irrigation|water|efficiency|pump|inventory|scouting|pests|biological|bee|trace|gps|machine/i.test(t)&&!/harvest|حصاد|spray|phi/i.test(t)){
         var topic=(t.match(/^(?:weekly|monthly|season-so-far)?\s*(.+?) report/i)||[0,ar?'هذا':'this'])[1];
@@ -1226,6 +1226,9 @@
 
   var ZONE_XY = { MH: [25.13, 55.88], AD: [24.25, 54.55], 'AL AIN': [24.2, 55.7], DB: [25.0, 55.3], AF: [25.3, 56.2], AM: [25.4, 55.5], BH: [24.1, 52.7], KE: [24.95, 56.1] };
   var FORMS = { harvest: '/harvests', ecph: '/ecph', fertigation: '/fertigation', irrigation: '/irrigation-drip' };
+  // Approximate monthly climate normals, UAE coastal plain: [max °C, min °C, rain mm, ET₀ mm/day].
+  var NORMALS = [[24, 14, 10, 3.0], [26, 15, 20, 3.8], [29, 18, 15, 5.0], [34, 21, 6, 6.5], [39, 25, 1, 8.0], [41, 28, 0, 8.8], [42, 30, 0, 8.6], [42, 31, 0, 8.0], [40, 28, 0, 7.0], [36, 24, 1, 5.5], [30, 19, 4, 4.0], [26, 16, 12, 3.2]];
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var FORM_TITLE = { harvest: 'Harvest Entry', ecph: 'EC/pH Entry', fertigation: 'Fertigation Entry', irrigation: 'Irrigation Entry' };
 
   function isoDay(d) { return d.toISOString().slice(0, 10); }
@@ -1359,33 +1362,62 @@
         },
       },
       {
-        name: 'field_health',
-        description: 'Vegetation index (NDVI) per field from the live index: mean NDVI for the last 30 days and the 30 days before, and the change. Optional site or field filter. In this demo the values are generated sample values.',
-        inputSchema: { type: 'object', properties: { site: { type: 'string' }, field: { type: 'string' } } },
+        name: 'live_index',
+        description: 'Satellite live index per field (Sentinel-2, clear scenes only): mean of the last 30 days and the 30 before, the change, the weakest 10% of the field (p10), the share of the field under stress, the weekly trend and the last clear scene. Indexes: NDVI (vigour), NDMI (canopy water), SAVI (young crops on bright soil). Give a field to get its weekly series too. In this demo the values are generated sample values.',
+        inputSchema: { type: 'object', properties: { index: { type: 'string', enum: ['NDVI', 'NDMI', 'SAVI'] }, site: { type: 'string' }, field: { type: 'string' } } },
         execute: function (input) {
-          step('field_health', 'Read the live index (NDVI) per field' + (input.site ? ' at ' + input.site : '') + ', last 30 days against the 30 before');
-          state.sources.ndvi = { form_id: 'demo-ndvi', form_key: 'gis.field_index_stats', title_en: 'Live index (Sentinel-2)' };
+          var idx = ['NDVI', 'NDMI', 'SAVI'].indexOf(String(input.index || '').toUpperCase()) >= 0 ? String(input.index).toUpperCase() : 'NDVI';
+          step('live_index', 'Read the live index (' + idx + ') per field' + (input.site ? ' at ' + input.site : '') + (input.field ? ' for ' + input.field : '') + ', clear scenes, last 30 days against the 30 before');
+          state.sources.index = { form_id: 'demo-index', form_key: 'gis.field_index_stats', title_en: 'Live index (Sentinel-2)' };
           return getPlaces().then(function (p) {
             var s = String(input.site || '').toLowerCase(), f = String(input.field || '').toLowerCase();
-            var rows = p.rows.filter(function (r) { return (!s || r.site.toLowerCase().indexOf(s) >= 0) && (!f || r.field.toLowerCase().indexOf(f) >= 0); }).slice(0, 80).map(function (r) {
-              var before = round(0.45 + hash(r.id + 'b') * 0.3), change = round((hash(r.id + 'c') - 0.62) * 0.3);
-              return { field: r.field, site: r.site, type: r.type, ndvi_prev_30d: before, ndvi_last_30d: round(before + change), change: change };
+            var list = p.rows.filter(function (r) { return (!s || r.site.toLowerCase().indexOf(s) >= 0) && (!f || r.field.toLowerCase().indexOf(f) >= 0); }).slice(0, 80);
+            var base = function (r) { var t = String(r.type).toLowerCase(); return /pivot|plot|open|date/.test(t) ? 0.55 : /net/.test(t) ? 0.42 : 0.36; };
+            var series = function (r) {
+              var b = base(r) + hash(r.id + 'b') * 0.15, drop = (hash(r.id + 'c') - 0.62) * 0.32, out = [];
+              for (var w = 11; w >= 0; w--) {
+                var t = (11 - w) / 11, v = b + (t > 0.55 ? drop * (t - 0.55) / 0.45 : 0) + (hash(r.id + 'w' + w) - 0.5) * 0.03;
+                if (idx === 'NDMI') v = v * 0.55 - 0.08; else if (idx === 'SAVI') v = v * 0.82;
+                out.push({ week_of: isoDay(new Date(Date.now() - w * 7 * 864e5)), value: round(v, 3), clear_share_pct: Math.round(70 + hash(r.id + 'k' + w) * 30) });
+              }
+              return out;
+            };
+            var rows = list.map(function (r) {
+              var se = series(r), last = se.slice(-4), prev = se.slice(-8, -4);
+              var m = function (a) { return a.reduce(function (x, y) { return x + y.value; }, 0) / a.length; };
+              var now = m(last), before = m(prev), slope = (se[11].value - se[5].value) / 6;
+              var stressCut = idx === 'NDMI' ? 0 : 0.3;
+              return { field: r.field, site: r.site, type: r.type, now: round(now, 3), prev_30d: round(before, 3), change: round(now - before, 3),
+                p10: round(now - 0.06 - hash(r.id + 'p') * 0.08, 3), stressed_share_pct: Math.max(0, Math.round((stressCut - (now - 0.12)) * 180 + hash(r.id + 's') * 8)),
+                weekly_trend: round(slope, 4), last_clear_scene: isoDay(new Date(Date.now() - Math.round(hash(r.id + 'd') * 5) * 864e5)), _series: se };
             });
             rows.sort(function (a, b) { return a.change - b.change; });
-            return { demo_values: true, fields: rows.length, rows: rows.slice(0, 40) };
+            // A field asked by name: its series (an exact name first; names can repeat across sites).
+            var exact = f ? rows.filter(function (r) { return r.field.toLowerCase() === f; }) : [];
+            var one = f ? (exact[0] || rows[0] || {})._series || null : null;
+            var oneName = f && (exact[0] || rows[0]) ? (exact[0] || rows[0]).field + ' · ' + (exact[0] || rows[0]).site : null;
+            rows.forEach(function (r) { delete r._series; });
+            return { index: idx, demo_values: true, fields: rows.length, falling_0_1_or_more: rows.filter(function (r) { return r.change <= -0.1; }).length,
+              rows: rows.slice(0, 40), series: one, series_of: oneName, read_me: 'change = mean of the last 30 days minus the 30 before; p10 = the weakest 10% of the field; stressed_share_pct = share of the field below ' + (idx === 'NDMI' ? '0 (dry canopy)' : '0.3') + '.' };
           });
         },
       },
       {
         name: 'weather',
-        description: 'Weather for a site from Open-Meteo: now, the next days (min/max °C, rain mm, ET₀ mm) and a spray window. May be unreachable from this view; then say so.',
+        description: 'Weather for a site from Open-Meteo: now, the next 7 days (min/max °C, rain mm, ET₀ mm) and the next spray window. When live weather cannot be reached from this view it returns the monthly climate normals instead; then say the figures are normals, not today\'s weather.',
         inputSchema: { type: 'object', properties: { site: { type: 'string', description: 'Part of a site name, e.g. "MH"' } } },
         execute: function (input) {
           return getPlaces().then(function (p) {
             var site = matchSites(p, input.site)[0] || p.sites[0] || {};
             var xy = ZONE_XY[site.location] || ZONE_XY.MH;
             step('weather', 'Checked the weather for ' + ((site.location ? site.location + ' · ' : '') + (site.name || 'the farm')));
-            return api('/weather/point?lat=' + xy[0] + '&lon=' + xy[1]).then(function (w) {
+            var normals = function () {
+              var mo = new Date().getUTCMonth(), pick = function (k) { var n = NORMALS[k]; return { month: MONTHS[k], max_c: n[0], min_c: n[1], rain_mm: n[2], et0_mm_day: n[3] }; };
+              state.sources.climate = { form_id: 'demo-climate', form_key: 'climate.normals', title_en: 'Climate normals (UAE, approx.)' };
+              return { site: siteLabel(site), live_weather: 'not reachable from this view', climate_normals: { source: 'Approximate 1991–2020 monthly normals for the UAE coastal plain; inland (Al Ain) days are about 2 °C hotter and winter nights 2–3 °C cooler.', this_month: pick(mo), next_month: pick((mo + 1) % 12), year: NORMALS.map(function (n, k) { return pick(k); }) } };
+            };
+            return api('/weather/point?lat=' + xy[0] + '&lon=' + xy[1]).catch(function () { return null; }).then(function (w) {
+              if (!w) return normals();
               state.sources.weather = { form_id: 'demo-weather', form_key: 'weather', title_en: 'Weather (Open-Meteo)' };
               return { site: (site.location ? site.location + ' · ' : '') + site.name, now: w.now, days: (w.days || []).slice(0, 7), rain_next_3_days_mm: w.rain3, spray_window: w.spray };
             });
@@ -1422,6 +1454,11 @@
             columns: { type: 'array', items: { type: 'string' }, description: 'Keys of the row objects, in order' },
             rows: { type: 'array', items: { type: 'object' } },
             chart: { type: 'object', properties: { type: { type: 'string', enum: ['bar', 'line'] }, x: { type: 'string' }, y: { type: 'array', items: { type: 'string' } } } },
+            subtitle: { type: 'string', description: 'Scope · period · source, e.g. "MH · 7 Nov – 7 Dec · Harvest Entry"' },
+            units: { type: 'object', description: 'Unit per column key, e.g. {"totalQuantity": "kg"}' },
+            kpis: { type: 'array', description: 'Up to 4 headline numbers', items: { type: 'object', properties: { label: { type: 'string' }, value: { type: ['number', 'string'] }, unit: { type: 'string' }, note: { type: 'string' }, tone: { type: 'string', enum: ['good', 'watch', 'risk', 'neutral'] } } } },
+            insights: { type: 'array', description: 'Up to 3 findings, most important first, one sentence each with the number', items: { type: 'object', properties: { tone: { type: 'string', enum: ['good', 'watch', 'risk', 'neutral'] }, text: { type: 'string' } } } },
+            highlight: { type: 'string', description: 'Column the ranking and bars follow' },
           },
           required: ['title', 'columns', 'rows'],
         },
@@ -1430,7 +1467,15 @@
           var cols = Array.isArray(input.columns) && input.columns.length ? input.columns.map(String) : Object.keys(rows[0] || {});
           var ch = input.chart && input.chart.x && Array.isArray(input.chart.y) && input.chart.y.length ? { type: input.chart.type === 'line' ? 'line' : 'bar', x: String(input.chart.x), y: input.chart.y.map(String) } : null;
           step('show_table', 'Built the table “' + String(input.title || 'Result') + '”');
-          state.artifacts.push({ kind: 'table', title: String(input.title || 'Result'), columns: cols, rows: rows, total: rows.length, chart: ch });
+          var TONES = { good: 1, watch: 1, risk: 1, neutral: 1 };
+          var str = function (v, n) { return typeof v === 'string' ? v.trim().slice(0, n) : ''; };
+          var art = { kind: 'table', title: String(input.title || 'Result').slice(0, 160), columns: cols, rows: rows, total: rows.length, chart: ch };
+          if (str(input.subtitle, 200)) art.subtitle = str(input.subtitle, 200);
+          if (input.units && typeof input.units === 'object') { art.units = {}; cols.forEach(function (c) { if (str(input.units[c], 16)) art.units[c] = str(input.units[c], 16); }); }
+          if (Array.isArray(input.kpis)) art.kpis = input.kpis.slice(0, 4).map(function (k) { return { label: str(k && k.label, 40), value: k && typeof k.value === 'number' ? k.value : str(k && k.value, 24), unit: str(k && k.unit, 12), note: str(k && k.note, 60), tone: TONES[k && k.tone] ? k.tone : 'neutral' }; }).filter(function (k) { return k.label && k.value !== ''; });
+          if (Array.isArray(input.insights)) art.insights = input.insights.slice(0, 4).map(function (k) { return { tone: TONES[k && k.tone] ? k.tone : 'neutral', text: str(k && k.text, 220) }; }).filter(function (k) { return k.text; });
+          if (typeof input.highlight === 'string' && cols.indexOf(input.highlight) >= 0) art.highlight = input.highlight;
+          state.artifacts.push(art);
           return 'Shown to the user as a table' + (ch ? ' with a chart' : '') + '.';
         },
       },
@@ -1439,11 +1484,15 @@
 
   function rules(lang) {
     return [
-      'You are AgroCloud AI, the analyst inside Elite Agro Cloud, a farm management system (greenhouses, nethouses, pivots and open plots in the UAE).',
-      'Today is ' + isoDay(new Date()) + '. This is the demo organisation: its records are sample data, but you work on them exactly as on real data.',
+      'You are AgroCloud AI, the senior analyst of Elite Agro Cloud: an agronomist and remote-sensing specialist with twenty years in protected and open-field farming in the Gulf (greenhouses, net houses, centre pivots, open plots, date palms).',
+      'Today is ' + isoDay(new Date()) + ' (Asia/Dubai). This is the demo organisation: its records are sample data, but you work on them exactly as on real data.',
       'Answer only from what the tools return. Never invent a figure, field or date. If the tools cannot answer, say what is missing.',
-      'Use the tools: list_locations to find sites and fields, summarise_records for harvest, EC/pH, fertigation and irrigation, field_health for NDVI, weather, sensors, scouting. Call show_table for any list or comparison, then give the key figures in 1-3 short sentences with **bold** numbers. No headings, no long lists.',
-      'Reply in the language and dialect the user wrote in (Arabic, including Gulf dialect, or English). Field and site names stay as written.',
+      'Tools: list_locations (sites and fields), summarise_records (harvest, EC/pH, fertigation, irrigation), live_index (NDVI, NDMI, SAVI per field), weather (forecast, or climate normals when live weather is unreachable), sensors, scouting, show_table. Use several tools when the question needs a cause: a falling index is explained by water given, EC/pH, heat and scouting.',
+      'Read data like an agronomist. Heat: tomato, cucumber and pepper set fruit poorly above 32–35 °C by day or 22–24 °C at night; a day of 38 °C or more is heat stress. Water: compare ET₀ with rain and the water given. Humidity above 85% raises disease risk. Spray only with no rain, wind under 15 km/h and below 35 °C.',
+      'Live index: NDVI is canopy vigour (open fields: below 0.2 bare or failing, 0.2–0.4 sparse or stressed, 0.4–0.6 moderate, above 0.6 dense; greenhouses and net houses are read through the cover and are lower, so compare them only with each other). NDMI is canopy water: falling NDMI with steady NDVI is early water stress. A drop of 0.1 or more is worth checking; trust the trend over one scene (cloud and haze give false drops). Say the demo index values are sample values.',
+      'Always finish with show_table for the main result, filled like a report: subtitle (scope · period · source), units per column, up to 4 kpis (total, average, best, worst or change, each with a short note like "+12% vs last month" and a tone), up to 3 insights (risk, watch, good; one sentence each with the number and the field), highlight = the column to rank by, and a chart only for a time series (line).',
+      'Your text: first the finding in one sentence with the key number in **bold**; then at most three short points with the evidence; then what to do, most urgent first. Say how sure you are when data is thin. No headings. Do not repeat the table rows.',
+      'Reply in the language and dialect the user wrote in (Arabic, including Gulf dialect, or English). Field and site names stay as written, digits in Latin.',
       'You can only read. If the user asks to change data, say what you would do and that they confirm it in the screen.',
       'End with one line: FOLLOWUPS: question 1 | question 2 | question 3 (short follow-up questions in the user\'s language).',
       lang === 'ar' ? 'The user writes Arabic.' : '',
@@ -1544,4 +1593,4 @@
     return prevFetch.apply(this, arguments);
   };
 }());
-</script><link rel="icon" href="./favicon.ico"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/><meta name="theme-color" content="#f5f6f3" media="(prefers-color-scheme: light)"/><meta name="theme-color" content="#0c100e" media="(prefers-color-scheme: dark)"/><meta name="color-scheme" content="light dark"/><meta name="description" content="AgroCloud Management — precision agriculture, harvest tracking, fertigation, weather monitoring, and real-time analytics for modern farming operations."/><meta name="keywords" content="farm management, precision agriculture, harvest tracking, fertigation, EC pH, weather, satellite, analytics"/><meta name="apple-mobile-web-app-capable" content="yes"/><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/><meta name="apple-mobile-web-app-title" content="Elite Agro Cloud"/><meta name="mobile-web-app-capable" content="yes"/><meta name="format-detection" content="telephone=no"/><meta property="og:type" content="website"/><meta property="og:title" content="AgroCloud — Elite Agro Cloud"/><meta property="og:description" content="Precision agriculture platform for harvest tracking, fertigation management, weather monitoring, and real-time farm analytics."/><meta property="og:image" content="./logo512.png"/><link rel="apple-touch-icon" href="./logo192.png"/><link rel="apple-touch-icon" sizes="180x180" href="./logo192.png"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=JetBrains+Mono:wght@500&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap"/><style>html{background:#f5f6f3}html[data-theme=dark]{background:#0c100e}</style><script>try{var m=localStorage.getItem("almaha_theme_mode");("dark"===m||"system"===m&&matchMedia("(prefers-color-scheme: dark)").matches)&&document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script><link rel="manifest" href="./manifest.json"/><title>Elite Agro Cloud</title><script defer="defer" src="./static/js/main.f623d251.js"></script><link href="./static/css/main.afd7e123.css" rel="stylesheet"></head><body><noscript>You need to enable JavaScript to run this app.</noscript><div id="root"></div></body></html>
+</script><link rel="icon" href="./favicon.ico"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/><meta name="theme-color" content="#f5f6f3" media="(prefers-color-scheme: light)"/><meta name="theme-color" content="#0c100e" media="(prefers-color-scheme: dark)"/><meta name="color-scheme" content="light dark"/><meta name="description" content="AgroCloud Management — precision agriculture, harvest tracking, fertigation, weather monitoring, and real-time analytics for modern farming operations."/><meta name="keywords" content="farm management, precision agriculture, harvest tracking, fertigation, EC pH, weather, satellite, analytics"/><meta name="apple-mobile-web-app-capable" content="yes"/><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/><meta name="apple-mobile-web-app-title" content="Elite Agro Cloud"/><meta name="mobile-web-app-capable" content="yes"/><meta name="format-detection" content="telephone=no"/><meta property="og:type" content="website"/><meta property="og:title" content="AgroCloud — Elite Agro Cloud"/><meta property="og:description" content="Precision agriculture platform for harvest tracking, fertigation management, weather monitoring, and real-time farm analytics."/><meta property="og:image" content="./logo512.png"/><link rel="apple-touch-icon" href="./logo192.png"/><link rel="apple-touch-icon" sizes="180x180" href="./logo192.png"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=JetBrains+Mono:wght@500&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap"/><style>html{background:#f5f6f3}html[data-theme=dark]{background:#0c100e}</style><script>try{var m=localStorage.getItem("almaha_theme_mode");("dark"===m||"system"===m&&matchMedia("(prefers-color-scheme: dark)").matches)&&document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script><link rel="manifest" href="./manifest.json"/><title>Elite Agro Cloud</title><script defer="defer" src="./static/js/main.742a1afc.js"></script><link href="./static/css/main.afd7e123.css" rel="stylesheet"></head><body><noscript>You need to enable JavaScript to run this app.</noscript><div id="root"></div></body></html>
