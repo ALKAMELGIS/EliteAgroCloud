@@ -322,7 +322,10 @@
       var PF={form_id:'9d7636be-db18-5857-811d-afafda3efde8',form_key:'ipm.pesticide_spray',title_en:'Pesticide — Spray',title_ar:'المبيدات — رش'};
       var msg;
       var atts=(reqBody&&reqBody.attachments)||[], imgs=atts.filter(function(a){return a.kind==='image';}), docs=atts.filter(function(a){return a.kind!=='image';});
-      if(atts.length){
+      if(reqBody&&reqBody.__store&&typeof reqBody.__store==='object'){
+        // An answer written by the live agent (demo-agent.js), kept with the chat.
+        var sv=reqBody.__store; msg={content:String(sv.content||''),artifacts:Array.isArray(sv.artifacts)?sv.artifacts:[],sources:Array.isArray(sv.sources)?sv.sources:[],meta:sv.meta||null};
+      } else if(atts.length){
         var said=imgs.length?(ar?'من '+(imgs.length>1?'الصور':'الصورة')+': اصفرار على الأوراق مع إفرازات لزجة على السطح السفلي، وهذا نمط **الذبابة البيضاء** (ثقة متوسطة، يحتاج تأكيد في الحقل). يطابق رصد NH-01 في 3 نوفمبر (12% من النباتات). أجهز لك مهمة رش بكرة قبل 9:30؟':'From the '+(imgs.length>1?'photos':'photo')+': yellowing leaves with sticky residue underneath, the pattern of **whitefly** (medium confidence; confirm in the field). It matches the NH-01 scouting of 3 Nov (12% of plants). Shall I prepare a spray task for tomorrow before 09:30?'):'';
         if(docs.length) said+=(said?'\n\n':'')+(ar?'قرأت '+docs.map(function(d){return '**'+d.name+'**';}).join('، ')+'. في النظام الحقيقي ألخّص محتواه وأقارنه بسجلات المزرعة؛ هنا العرض تجريبي.':'I read '+docs.map(function(d){return '**'+d.name+'**';}).join(', ')+'. In the real system I summarise it and compare it with the farm records; this demo only shows the flow.');
         msg={content:said,artifacts:[],sources:imgs.length?[{form_id:'b1f0b3c6-0000-5000-8000-000000000001',form_key:'ipm.scouting',title_en:'Scouting',title_ar:'الرصد'}]:[],
@@ -1196,4 +1199,349 @@
   var of=window.fetch;
   window.fetch=function(u,o){ var s=typeof u==='string'?u:(u&&u.url)||''; if(s.indexOf('/satellite/wms')>=0){ var live=window.__devSat&&window.__devSat.tileUrl(s); return of(live||tile(s)); } var w=wxTile(s); if(w) return of(w); return of.apply(this,arguments); };
 })();
-</script><link rel="icon" href="./favicon.ico"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/><meta name="theme-color" content="#f5f6f3" media="(prefers-color-scheme: light)"/><meta name="theme-color" content="#0c100e" media="(prefers-color-scheme: dark)"/><meta name="color-scheme" content="light dark"/><meta name="description" content="AgroCloud Management — precision agriculture, harvest tracking, fertigation, weather monitoring, and real-time analytics for modern farming operations."/><meta name="keywords" content="farm management, precision agriculture, harvest tracking, fertigation, EC pH, weather, satellite, analytics"/><meta name="apple-mobile-web-app-capable" content="yes"/><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/><meta name="apple-mobile-web-app-title" content="Elite Agro Cloud"/><meta name="mobile-web-app-capable" content="yes"/><meta name="format-detection" content="telephone=no"/><meta property="og:type" content="website"/><meta property="og:title" content="AgroCloud — Elite Agro Cloud"/><meta property="og:description" content="Precision agriculture platform for harvest tracking, fertigation management, weather monitoring, and real-time farm analytics."/><meta property="og:image" content="./logo512.png"/><link rel="apple-touch-icon" href="./logo192.png"/><link rel="apple-touch-icon" sizes="180x180" href="./logo192.png"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=JetBrains+Mono:wght@500&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap"/><style>html{background:#f5f6f3}html[data-theme=dark]{background:#0c100e}</style><script>try{var m=localStorage.getItem("almaha_theme_mode");("dark"===m||"system"===m&&matchMedia("(prefers-color-scheme: dark)").matches)&&document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script><link rel="manifest" href="./manifest.json"/><title>Elite Agro Cloud</title><script defer="defer" src="./static/js/main.e1cc5955.js"></script><link href="./static/css/main.afd7e123.css" rel="stylesheet"></head><body><noscript>You need to enable JavaScript to run this app.</noscript><div id="root"></div></body></html>
+</script><script>/*
+ * AgroCloud AI in the demo: a real Claude agent over the demo's records.
+ *
+ * Inside Claude (the published demo page) the page may ask Claude through the
+ * viewer's own account (`claude.use("sample")`) and give it page tools that read
+ * the same demo data the screens show. Claude decides which tools to call, the
+ * steps stream to the chat as they happen, and the answer is Claude's own.
+ *
+ * Anywhere else (the public site, a local copy) there is no Claude to ask, so the
+ * chat falls back to the demo's sample answers and labels them as such.
+ */
+(function () {
+  var prevFetch = window.fetch;
+  var samplerP = null;
+  var enc = new TextEncoder();
+
+  function sampler() {
+    if (!samplerP) {
+      samplerP = (window.claude && typeof window.claude.use === 'function')
+        ? Promise.resolve(window.claude.use('sample')).catch(function () { return null; })
+        : Promise.resolve(null);
+    }
+    return samplerP;
+  }
+
+  var ZONE_XY = { MH: [25.13, 55.88], AD: [24.25, 54.55], 'AL AIN': [24.2, 55.7], DB: [25.0, 55.3], AF: [25.3, 56.2], AM: [25.4, 55.5], BH: [24.1, 52.7], KE: [24.95, 56.1] };
+  var FORMS = { harvest: '/harvests', ecph: '/ecph', fertigation: '/fertigation', irrigation: '/irrigation-drip' };
+  var FORM_TITLE = { harvest: 'Harvest Entry', ecph: 'EC/pH Entry', fertigation: 'Fertigation Entry', irrigation: 'Irrigation Entry' };
+
+  function isoDay(d) { return d.toISOString().slice(0, 10); }
+  function round(v, n) { var p = Math.pow(10, n == null ? 2 : n); return Math.round(v * p) / p; }
+  function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 10000) / 10000; }
+
+  function makeApi(base, headers) {
+    return function (path) {
+      return prevFetch(base + path, { headers: headers }).then(function (r) { return r.json(); }).then(function (j) {
+        if (!j || j.success === false) throw new Error((j && j.error && j.error.message) || 'Request failed');
+        return j.data;
+      });
+    };
+  }
+
+  function places(api) {
+    return Promise.all([api('/sites'), api('/farm-areas'), api('/fields')]).then(function (r) {
+      var sites = r[0] || [], areas = r[1] || [], fields = r[2] || [];
+      var siteById = {}, areaById = {};
+      sites.forEach(function (s) { siteById[s.id] = s; });
+      areas.forEach(function (a) { areaById[a.id] = a; });
+      var rows = fields.map(function (f) {
+        var a = areaById[f.farmAreaId || f.farm_area_id] || {}, s = siteById[a.siteId || a.site_id] || {};
+        return { id: f.id, field: f.name, type: f.type || f.fieldType || a.name || '', site_id: s.id, site: ((s.location ? s.location + ' · ' : '') + (s.name || '')).trim(), zone: s.location || '' };
+      });
+      return { sites: sites, rows: rows };
+    });
+  }
+
+  function matchSites(p, text) {
+    if (!text) return [];
+    var t = String(text).toLowerCase();
+    return p.sites.filter(function (s) { return ((s.location || '') + ' · ' + s.name).toLowerCase().indexOf(t) >= 0; });
+  }
+  var siteLabel = function (s) { return (s.location ? s.location + ' · ' : '') + s.name; };
+
+  /** Numbers of one record: top-level numbers, plus the average of numbers inside lists (valves, varieties). */
+  function numbers(rec, form) {
+    var out = {};
+    Object.keys(rec).forEach(function (k) {
+      var v = rec[k];
+      if (typeof v === 'number' && isFinite(v)) out[k] = v;
+      else if (Array.isArray(v) && v.length && typeof v[0] === 'object') {
+        var acc = {};
+        v.forEach(function (x) { Object.keys(x || {}).forEach(function (kk) { if (typeof x[kk] === 'number' && !/number|^id$/i.test(kk)) (acc[kk] = acc[kk] || []).push(x[kk]); }); });
+        Object.keys(acc).forEach(function (kk) { out[kk] = acc[kk].reduce(function (a, b) { return a + b; }, 0) / acc[kk].length; });
+      }
+    });
+    if (form === 'harvest' && Array.isArray(rec.varieties)) {
+      var tot = 0, a = 0;
+      rec.varieties.forEach(function (x) { tot += x.quantity || 0; if (x.grade === 'A') a += x.quantity || 0; });
+      out.gradeA_kg = a;
+      delete out.quantity;
+    }
+    return out;
+  }
+  var SUMMED = /quantity|water|qty|gradeA_kg/i;
+
+  function tools(api, state, emit) {
+    var placesP = null;
+    var getPlaces = function () { if (!placesP) placesP = places(api); return placesP; };
+    var step = function (name, text) { emit({ type: 'step', tool: name, text: text }); state.steps.push({ tool: name, text: text, ok: true }); };
+
+    return [
+      {
+        name: 'list_locations',
+        description: 'Sites and fields the user can see, with each field\'s type (Greenhouse, Nethouse, PIVOT…) and site. Optional filter by site or field name. Returns at most 150 fields.',
+        inputSchema: { type: 'object', properties: { site: { type: 'string', description: 'Part of a site name, e.g. "MH" or "Site 1"' }, field: { type: 'string', description: 'Part of a field name' } } },
+        execute: function (input) {
+          step('list_locations', 'Looked up sites and fields' + (input.site ? ' in ' + input.site : '') + (input.field ? ' matching ' + input.field : ''));
+          return getPlaces().then(function (p) {
+            var s = String(input.site || '').toLowerCase(), f = String(input.field || '').toLowerCase();
+            var rows = p.rows.filter(function (r) { return (!s || r.site.toLowerCase().indexOf(s) >= 0) && (!f || r.field.toLowerCase().indexOf(f) >= 0); });
+            return { sites: p.sites.map(function (x) { return (x.location ? x.location + ' · ' : '') + x.name; }), field_count: rows.length, fields: rows.slice(0, 150).map(function (r) { return { field: r.field, type: r.type, site: r.site }; }) };
+          });
+        },
+      },
+      {
+        name: 'summarise_records',
+        description: 'Totals and averages from a data-entry form (harvest kg and grade A kg; EC/pH in and out; fertigation water and nutrients; irrigation m³), grouped by field, date or week, for a date range (records exist for the last 55 days). Returns up to 60 groups sorted by the main figure, plus overall totals.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            form: { type: 'string', enum: ['harvest', 'ecph', 'fertigation', 'irrigation'] },
+            group_by: { type: 'string', enum: ['field', 'date', 'week'] },
+            from: { type: 'string', description: 'YYYY-MM-DD' },
+            to: { type: 'string', description: 'YYYY-MM-DD' },
+            site: { type: 'string', description: 'Part of a site name; omit for all sites' },
+            field: { type: 'string', description: 'Part of a field name' },
+          },
+          required: ['form'],
+        },
+        execute: function (input) {
+          var form = FORMS[input.form] ? input.form : 'harvest', by = ['field', 'date', 'week'].indexOf(input.group_by) >= 0 ? input.group_by : 'field';
+          var to = /^\d{4}-\d{2}-\d{2}$/.test(input.to || '') ? input.to : isoDay(new Date());
+          var from = /^\d{4}-\d{2}-\d{2}$/.test(input.from || '') ? input.from : isoDay(new Date(Date.now() - 30 * 864e5));
+          return getPlaces().then(function (p) {
+            var sites = matchSites(p, input.site);
+            if (input.site && !sites.length) throw new Error('No site matches "' + input.site + '". Call list_locations to see the sites.');
+            step('summarise_records', (by === 'field' ? 'Summed ' : 'Totalled ') + FORM_TITLE[form] + ' by ' + by + (sites.length ? ' at ' + sites.map(siteLabel).join(', ') : '') + ' (' + from + ' to ' + to + ')');
+            state.sources[form] = { form_id: 'demo-' + form, form_key: form, title_en: FORM_TITLE[form] };
+            var q = FORMS[form] + '?start_date=' + from + '&end_date=' + to;
+            return Promise.all(sites.length ? sites.slice(0, 12).map(function (st) { return api(q + '&site_id=' + encodeURIComponent(st.id)); }) : [api(q)]).then(function (parts) {
+              var recs = [].concat.apply([], parts.map(function (x) { return x || []; }));
+              var byId = {}; p.rows.forEach(function (r) { byId[r.id] = r; });
+              var f = String(input.field || '').toLowerCase();
+              recs = (recs || []).filter(function (r) { var n = String(r.fieldName || r.locationLabel || ''); return !f || n.toLowerCase().indexOf(f) >= 0; });
+              var groups = {}, total = {};
+              recs.forEach(function (r) {
+                var name = r.fieldName || r.locationLabel || r.fieldId;
+                var d = new Date(r.date + 'T00:00:00Z');
+                var key = by === 'field' ? String(r.fieldId || name) : by === 'date' ? r.date : isoDay(new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 864e5));
+                var g = groups[key] || (groups[key] = { key: by === 'field' ? name : key, site: (byId[r.fieldId] || {}).site, n: 0, sums: {} });
+                g.n += 1;
+                var nums = numbers(r, form);
+                Object.keys(nums).forEach(function (k) { g.sums[k] = (g.sums[k] || 0) + nums[k]; total[k] = (total[k] || 0) + nums[k]; });
+              });
+              var out = Object.keys(groups).map(function (k) {
+                var g = groups[k], row = {}; row[by === 'week' ? 'week_of' : by] = g.key; if (by === 'field' && g.site) row.site = g.site; row.records = g.n;
+                Object.keys(g.sums).forEach(function (m) { row[m] = round(SUMMED.test(m) ? g.sums[m] : g.sums[m] / g.n); });
+                if (form === 'harvest' && g.sums.totalQuantity) row.gradeA_share_pct = round(100 * (g.sums.gradeA_kg || 0) / g.sums.totalQuantity, 1);
+                return row;
+              });
+              var main = form === 'harvest' ? 'totalQuantity' : form === 'ecph' ? 'ec' : 'dailyWater';
+              out.sort(function (a, b) { return by === 'field' ? (b[main] || 0) - (a[main] || 0) : String(a[by === 'week' ? 'week_of' : by]).localeCompare(String(b[by === 'week' ? 'week_of' : by])); });
+              var totals = {}; Object.keys(total).forEach(function (k) { totals[k] = round(SUMMED.test(k) ? total[k] : total[k] / Math.max(1, recs.length)); });
+              return { form: FORM_TITLE[form], period: from + ' to ' + to, records: recs.length, groups: out.length, rows: out.slice(0, 60), totals: totals,
+                units: form === 'harvest' ? 'kg' : form === 'ecph' ? 'EC mS/cm, pH' : 'water m³ per day' };
+            });
+          });
+        },
+      },
+      {
+        name: 'field_health',
+        description: 'Vegetation index (NDVI) per field from the live index: mean NDVI for the last 30 days and the 30 days before, and the change. Optional site or field filter. In this demo the values are generated sample values.',
+        inputSchema: { type: 'object', properties: { site: { type: 'string' }, field: { type: 'string' } } },
+        execute: function (input) {
+          step('field_health', 'Read the live index (NDVI) per field' + (input.site ? ' at ' + input.site : '') + ', last 30 days against the 30 before');
+          state.sources.ndvi = { form_id: 'demo-ndvi', form_key: 'gis.field_index_stats', title_en: 'Live index (Sentinel-2)' };
+          return getPlaces().then(function (p) {
+            var s = String(input.site || '').toLowerCase(), f = String(input.field || '').toLowerCase();
+            var rows = p.rows.filter(function (r) { return (!s || r.site.toLowerCase().indexOf(s) >= 0) && (!f || r.field.toLowerCase().indexOf(f) >= 0); }).slice(0, 80).map(function (r) {
+              var before = round(0.45 + hash(r.id + 'b') * 0.3), change = round((hash(r.id + 'c') - 0.62) * 0.3);
+              return { field: r.field, site: r.site, type: r.type, ndvi_prev_30d: before, ndvi_last_30d: round(before + change), change: change };
+            });
+            rows.sort(function (a, b) { return a.change - b.change; });
+            return { demo_values: true, fields: rows.length, rows: rows.slice(0, 40) };
+          });
+        },
+      },
+      {
+        name: 'weather',
+        description: 'Weather for a site from Open-Meteo: now, the next days (min/max °C, rain mm, ET₀ mm) and a spray window. May be unreachable from this view; then say so.',
+        inputSchema: { type: 'object', properties: { site: { type: 'string', description: 'Part of a site name, e.g. "MH"' } } },
+        execute: function (input) {
+          return getPlaces().then(function (p) {
+            var site = matchSites(p, input.site)[0] || p.sites[0] || {};
+            var xy = ZONE_XY[site.location] || ZONE_XY.MH;
+            step('weather', 'Checked the weather for ' + ((site.location ? site.location + ' · ' : '') + (site.name || 'the farm')));
+            return api('/weather/point?lat=' + xy[0] + '&lon=' + xy[1]).then(function (w) {
+              state.sources.weather = { form_id: 'demo-weather', form_key: 'weather', title_en: 'Weather (Open-Meteo)' };
+              return { site: (site.location ? site.location + ' · ' : '') + site.name, now: w.now, days: (w.days || []).slice(0, 7), rain_next_3_days_mm: w.rain3, spray_window: w.spray };
+            });
+          });
+        },
+      },
+      {
+        name: 'sensors',
+        description: 'Latest reading of every IoT sensor channel (soil moisture, EC, temperature…) with its field and how long ago it reported.',
+        execute: function () {
+          step('sensors', 'Read the latest IoT sensor values');
+          state.sources.iot = { form_id: 'demo-iot', form_key: 'iot.readings', title_en: 'IoT sensors' };
+          return api('/iot/latest').then(function (rows) {
+            return (rows || []).slice(0, 60).map(function (r) { return { device: r.device, field: r.field, channel: r.key || r.quantity, value: r.value, unit: r.unit, at: r.ts || r.time }; });
+          });
+        },
+      },
+      {
+        name: 'scouting',
+        description: 'Recent scouting reports: pests found, field, severity and date (up to 40, newest first).',
+        execute: function () {
+          step('scouting', 'Read the scouting reports');
+          state.sources.scouting = { form_id: 'demo-scouting', form_key: 'ipm.scouting', title_en: 'Scouting' };
+          return api('/scouting/reports').then(function (rows) { return (Array.isArray(rows) ? rows : (rows && rows.items) || []).slice(0, 40); });
+        },
+      },
+      {
+        name: 'show_table',
+        description: 'Show the user a table (with Excel and PDF export) and optionally a bar or line chart. Use it for any list of fields or figures; then summarise in 1-3 sentences instead of repeating the rows.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            title: { type: 'string' },
+            columns: { type: 'array', items: { type: 'string' }, description: 'Keys of the row objects, in order' },
+            rows: { type: 'array', items: { type: 'object' } },
+            chart: { type: 'object', properties: { type: { type: 'string', enum: ['bar', 'line'] }, x: { type: 'string' }, y: { type: 'array', items: { type: 'string' } } } },
+          },
+          required: ['title', 'columns', 'rows'],
+        },
+        execute: function (input) {
+          var rows = Array.isArray(input.rows) ? input.rows.slice(0, 200) : [];
+          var cols = Array.isArray(input.columns) && input.columns.length ? input.columns.map(String) : Object.keys(rows[0] || {});
+          var ch = input.chart && input.chart.x && Array.isArray(input.chart.y) && input.chart.y.length ? { type: input.chart.type === 'line' ? 'line' : 'bar', x: String(input.chart.x), y: input.chart.y.map(String) } : null;
+          step('show_table', 'Built the table “' + String(input.title || 'Result') + '”');
+          state.artifacts.push({ kind: 'table', title: String(input.title || 'Result'), columns: cols, rows: rows, total: rows.length, chart: ch });
+          return 'Shown to the user as a table' + (ch ? ' with a chart' : '') + '.';
+        },
+      },
+    ];
+  }
+
+  function rules(lang) {
+    return [
+      'You are AgroCloud AI, the analyst inside Elite Agro Cloud, a farm management system (greenhouses, nethouses, pivots and open plots in the UAE).',
+      'Today is ' + isoDay(new Date()) + '. This is the demo organisation: its records are sample data, but you work on them exactly as on real data.',
+      'Answer only from what the tools return. Never invent a figure, field or date. If the tools cannot answer, say what is missing.',
+      'Use the tools: list_locations to find sites and fields, summarise_records for harvest, EC/pH, fertigation and irrigation, field_health for NDVI, weather, sensors, scouting. Call show_table for any list or comparison, then give the key figures in 1-3 short sentences with **bold** numbers. No headings, no long lists.',
+      'Reply in the language and dialect the user wrote in (Arabic, including Gulf dialect, or English). Field and site names stay as written.',
+      'You can only read. If the user asks to change data, say what you would do and that they confirm it in the screen.',
+      'End with one line: FOLLOWUPS: question 1 | question 2 | question 3 (short follow-up questions in the user\'s language).',
+      lang === 'ar' ? 'The user writes Arabic.' : '',
+    ].join('\n');
+  }
+
+  function splitFollowups(text) {
+    var m = text.match(/\n?\s*FOLLOWUPS:\s*(.+)\s*$/i);
+    if (!m) return { answer: text.trim(), followups: [] };
+    var f = m[1].split('|').map(function (x) { return x.replace(/^\s*[-\d.]+\s*/, '').trim(); }).filter(Boolean).slice(0, 3);
+    return { answer: text.slice(0, m.index).trim(), followups: f };
+  }
+
+  function realAnswer(sample, body, base, headers, emit) {
+    var api = makeApi(base, headers);
+    var state = { steps: [], artifacts: [], sources: {} };
+    var lang = body.lang === 'ar' || /[؀-ۿ]/.test(body.text || '') ? 'ar' : 'en';
+    var started = Date.now();
+    var history = body.conversationId ? api('/ai/conversations/' + encodeURIComponent(body.conversationId) + '/messages').catch(function () { return []; }) : Promise.resolve([]);
+    return history.then(function (past) {
+      var turns = [{ role: 'user', content: rules(lang) }];
+      (past || []).slice(-8).forEach(function (m) { if (m && m.content) turns.push({ role: m.role === 'user' ? 'user' : 'assistant', content: String(m.content).slice(0, 4000) }); });
+      turns.push({ role: 'user', content: String(body.text || '').slice(0, 4000) });
+      emit({ type: 'thinking', round: 0 });
+      return sample(turns, { tools: tools(api, state, emit), cache: false, modelTier: 'default' });
+    }).then(function (res) {
+      var s = splitFollowups(res.text || '');
+      var sources = Object.keys(state.sources).map(function (k) { return state.sources[k]; });
+      return {
+        content: s.answer + (res.truncated ? '\n\n(The answer was cut short. Ask for less at a time.)' : ''),
+        artifacts: state.artifacts, sources: sources,
+        meta: { mode: 'analyst', steps: state.steps, followups: s.followups, ms: Date.now() - started, live: true, model: res.modelTierApplied },
+      };
+    });
+  }
+
+  /** Save the message through the demo's own chat store, so history and reloads keep it. */
+  function store(base, headers, body, message) {
+    return prevFetch(base + '/ai/ask', { method: 'POST', headers: headers, body: JSON.stringify(Object.assign({}, body, { __store: message })) })
+      .then(function (r) { return r.json(); }).then(function (j) { if (!j || j.success === false) throw new Error((j && j.error && j.error.message) || 'Could not save'); return j.data; });
+  }
+
+  var HOLD = { not_granted: 1, sampling_disabled: 1, not_declared: 1, capability_disabled: 1, capability_removed: 1, tools_unavailable: 1 };
+
+  function streamAsk(url, init) {
+    var base = url.replace(/\/ai\/ask\/stream.*$/, '');
+    var headers = (init && init.headers) || {};
+    var body = {};
+    try { body = JSON.parse((init && init.body) || '{}'); } catch (e) { body = {}; }
+    var out = new ReadableStream({
+      start: function (ctrl) {
+        var closed = false;
+        var send = function (o) { if (!closed) ctrl.enqueue(enc.encode(JSON.stringify(o) + '\n')); };
+        var finish = function () { if (!closed) { closed = true; ctrl.close(); } };
+        var sampleFallback = function (why) {
+          // No Claude here: the demo's sample answer, its steps shown one by one, clearly marked.
+          return prevFetch(base + '/ai/ask', { method: 'POST', headers: headers, body: JSON.stringify(body) }).then(function (r) { return r.json(); }).then(function (j) {
+            if (!j || j.success === false) throw new Error((j && j.error && j.error.message) || 'The assistant failed');
+            var steps = (j.data.message.meta && j.data.message.meta.steps) || [];
+            var i = 0;
+            return new Promise(function (resolve) {
+              (function next() {
+                if (i >= steps.length) { resolve(); return; }
+                send({ type: 'step', tool: 'demo', text: steps[i].text }); i += 1;
+                setTimeout(next, 450);
+              })();
+            }).then(function () {
+              j.data.message.meta = Object.assign({}, j.data.message.meta, { sample: why || 'offline' });
+              send({ type: 'done', data: j.data });
+            });
+          });
+        };
+        sampler().then(function (sample) {
+          if (!sample || body.mode === 'tutor' || (body.attachments && body.attachments.length)) return sampleFallback(sample ? 'mode' : 'offline');
+          return Promise.resolve(sample.limits && sample.limits()).catch(function () { return null; }).then(function (lim) {
+            if (lim && !lim.tools) return sampleFallback('no-tools');
+            return realAnswer(sample, body, base, headers, send).then(function (message) {
+              return store(base, headers, body, message).then(function (data) { send({ type: 'done', data: data }); });
+            }, function (e) {
+              if (e && HOLD[e.code]) return sampleFallback(e.code);
+              var msg = e && e.code === 'rate_limited' ? 'Too many questions right now. Please wait a little and ask again.'
+                : e && e.code === 'cancelled' ? 'Stopped.'
+                : 'The assistant could not finish (' + ((e && (e.code || e.message)) || 'error') + '). Please ask again.';
+              send({ type: 'error', message: msg, code: (e && e.code) || 'AI_ERROR' });
+            });
+          });
+        }).catch(function (e) {
+          send({ type: 'error', message: (e && e.message) || 'The assistant failed', code: 'AI_ERROR' });
+        }).then(finish, finish);
+      },
+    });
+    return Promise.resolve(new Response(out, { status: 200, headers: { 'Content-Type': 'application/x-ndjson' } }));
+  }
+
+  window.fetch = function (input, init) {
+    var url = typeof input === 'string' ? input : (input && input.url) || '';
+    if (/\/ai\/ask\/stream(\?|$)/.test(url) && (!init || !init.method || String(init.method).toUpperCase() === 'POST')) return streamAsk(url, init);
+    return prevFetch.apply(this, arguments);
+  };
+}());
+</script><link rel="icon" href="./favicon.ico"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/><meta name="theme-color" content="#f5f6f3" media="(prefers-color-scheme: light)"/><meta name="theme-color" content="#0c100e" media="(prefers-color-scheme: dark)"/><meta name="color-scheme" content="light dark"/><meta name="description" content="AgroCloud Management — precision agriculture, harvest tracking, fertigation, weather monitoring, and real-time analytics for modern farming operations."/><meta name="keywords" content="farm management, precision agriculture, harvest tracking, fertigation, EC pH, weather, satellite, analytics"/><meta name="apple-mobile-web-app-capable" content="yes"/><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/><meta name="apple-mobile-web-app-title" content="Elite Agro Cloud"/><meta name="mobile-web-app-capable" content="yes"/><meta name="format-detection" content="telephone=no"/><meta property="og:type" content="website"/><meta property="og:title" content="AgroCloud — Elite Agro Cloud"/><meta property="og:description" content="Precision agriculture platform for harvest tracking, fertigation management, weather monitoring, and real-time farm analytics."/><meta property="og:image" content="./logo512.png"/><link rel="apple-touch-icon" href="./logo192.png"/><link rel="apple-touch-icon" sizes="180x180" href="./logo192.png"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=JetBrains+Mono:wght@500&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap"/><style>html{background:#f5f6f3}html[data-theme=dark]{background:#0c100e}</style><script>try{var m=localStorage.getItem("almaha_theme_mode");("dark"===m||"system"===m&&matchMedia("(prefers-color-scheme: dark)").matches)&&document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script><link rel="manifest" href="./manifest.json"/><title>Elite Agro Cloud</title><script defer="defer" src="./static/js/main.f623d251.js"></script><link href="./static/css/main.afd7e123.css" rel="stylesheet"></head><body><noscript>You need to enable JavaScript to run this app.</noscript><div id="root"></div></body></html>
