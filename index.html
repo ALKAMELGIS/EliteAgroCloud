@@ -302,6 +302,18 @@
       if(path==='/iot/devices') return ok(IOT.map(function(d){ return {id:d.device_id,name:d.device,kind:d.kind,field:d.field,channels:d.ch.map(function(c){ return {id:c[0],key:c[1],quantity:c[2],unit:c[3]}; })}; }));
     }
     if(path==='/ai/status') return ok({configured:true,provider:'demo',model:'demo'});
+    /* Enhance without a live model: the words only, made specific by fixed rules (no data added). */
+    if(path==='/ai/enhance'){
+      var et=String(reqBody&&reqBody.text||'').trim().replace(/[?؟.]+$/,''), ear=/[؀-ۿ]/.test(et), emap=reqBody&&reqBody.map;
+      var hasPeriod=ear?/(يوم|أسبوع|اسبوع|شهر|موسم|أمس|امس|اليوم|منذ|\d{4})/.test(et):/\b(day|days|week|month|season|today|yesterday|since|last|this year|\d{4})\b/i.test(et);
+      if(emap&&!(ear?/الظاهرة|المحدد/:/\bin view\b|\bselected\b/i).test(et)){ if(ear&&/الحقول/.test(et)) et=et.replace(/الحقول/,'الحقول الظاهرة'); else if(!ear&&/\bfields\b/i.test(et)) et=et.replace(/\bfields\b/i,'fields in view'); }
+      var hasWhere=ear?/(حقل|حقول|محوري|بيت|موقع|الظاهرة|في [A-Z])/.test(et):/\b(field|fields|pivot|house|site|in view|plot)\b|\b(at|in) [A-Z]{2,}/.test(et);
+      var cause=ear?/(ليش|لماذا|سبب|مشكلة|تراجع|نزل|ضعف)/.test(et):/\b(why|losing|drop|fell|weak|problem|bad|stress)\b/i.test(et);
+      var out=ear
+        ? et+(hasWhere?'':(emap?' في الحقول الظاهرة على الخريطة':' في كل المواقع'))+(hasPeriod?'':' خلال آخر 30 يوماً')+(cause?'، مرتبة حسب الأكثر تأثراً مع السبب المحتمل؟':'، مع الأرقام والمصدر؟')
+        : et+(hasWhere?'':(emap?' for the fields in view':' across my sites'))+(hasPeriod?'':' in the last 30 days')+(cause?', ranked by the biggest change, with the likely cause?':', with the figures and their source?');
+      return ok({text:out});
+    }
     var actM=path.match(/^\/ai\/actions\/([^/]+)\/(confirm|cancel)$/);
     if(actM){
       window.__AIACT=window.__AIACT||{}; var cur=window.__AIACT[actM[1]]||'pending';
@@ -1621,10 +1633,25 @@
     return Promise.resolve(new Response(out, { status: 200, headers: { 'Content-Type': 'application/x-ndjson' } }));
   }
 
+  // Enhance (rewrite a question) with the viewer's own Claude when the page has it; else the demo's rule.
+  var ENHANCE_RULES = 'Rewrite a farm manager\'s question for AgroCloud AI so it gets a precise answer. Keep the language and dialect. Keep every name, ID, number and date; never add a field, site, figure, date or fact that was not given. Make it specific: what to look at, which fields (say "the fields in view" on the map when none is named), a period only if none is given and one is needed (the last 30 days), and the shape of the answer. One or two sentences. Reply with the rewritten question only.';
+  function enhanceFetch(url, init, fallback) {
+    var body = {}; try { body = JSON.parse(init && init.body || '{}'); } catch (e) { body = {}; }
+    return sampler().then(function (sample) {
+      if (!sample) return fallback();
+      var where = body.map ? '\nThe user is on the map: ' + (Number(body.map.inView) || 0) + ' fields in view.' : '';
+      return Promise.resolve(sample([{ role: 'user', content: ENHANCE_RULES + where + '\n\nQuestion: ' + String(body.text || '').slice(0, 2000) }], { cache: false, modelTier: 'quick' })).then(function (r) {
+        var t = String((r && r.text) || '').trim().replace(/^["'“”]+|["'“”]+$/g, '');
+        return new Response(JSON.stringify({ success: true, data: { text: t.length >= 3 ? t.slice(0, 600) : String(body.text || '') } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }, function () { return fallback(); });
+    });
+  }
+
   window.fetch = function (input, init) {
     var url = typeof input === 'string' ? input : (input && input.url) || '';
+    if (/\/ai\/enhance(\?|$)/.test(url)) { var self = this, args = arguments; return enhanceFetch(url, init, function () { return prevFetch.apply(self, args); }); }
     if (/\/ai\/ask\/stream(\?|$)/.test(url) && (!init || !init.method || String(init.method).toUpperCase() === 'POST')) return streamAsk(url, init);
     return prevFetch.apply(this, arguments);
   };
 }());
-</script><link rel="icon" href="./favicon.ico"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/><meta name="theme-color" content="#f5f6f3" media="(prefers-color-scheme: light)"/><meta name="theme-color" content="#0c100e" media="(prefers-color-scheme: dark)"/><meta name="color-scheme" content="light dark"/><meta name="description" content="AgroCloud Management — precision agriculture, harvest tracking, fertigation, weather monitoring, and real-time analytics for modern farming operations."/><meta name="keywords" content="farm management, precision agriculture, harvest tracking, fertigation, EC pH, weather, satellite, analytics"/><meta name="apple-mobile-web-app-capable" content="yes"/><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/><meta name="apple-mobile-web-app-title" content="Elite Agro Cloud"/><meta name="mobile-web-app-capable" content="yes"/><meta name="format-detection" content="telephone=no"/><meta property="og:type" content="website"/><meta property="og:title" content="AgroCloud — Elite Agro Cloud"/><meta property="og:description" content="Precision agriculture platform for harvest tracking, fertigation management, weather monitoring, and real-time farm analytics."/><meta property="og:image" content="./logo512.png"/><link rel="apple-touch-icon" href="./logo192.png"/><link rel="apple-touch-icon" sizes="180x180" href="./logo192.png"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=JetBrains+Mono:wght@500&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap"/><style>html{background:#f5f6f3}html[data-theme=dark]{background:#0c100e}</style><script>try{var m=localStorage.getItem("almaha_theme_mode");("dark"===m||"system"===m&&matchMedia("(prefers-color-scheme: dark)").matches)&&document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script><link rel="manifest" href="./manifest.json"/><title>Elite Agro Cloud</title><script defer="defer" src="./static/js/main.48a6ffee.js"></script><link href="./static/css/main.8e8e840b.css" rel="stylesheet"></head><body><noscript>You need to enable JavaScript to run this app.</noscript><div id="root"></div></body></html>
+</script><link rel="icon" href="./favicon.ico"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/><meta name="theme-color" content="#f5f6f3" media="(prefers-color-scheme: light)"/><meta name="theme-color" content="#0c100e" media="(prefers-color-scheme: dark)"/><meta name="color-scheme" content="light dark"/><meta name="description" content="AgroCloud Management — precision agriculture, harvest tracking, fertigation, weather monitoring, and real-time analytics for modern farming operations."/><meta name="keywords" content="farm management, precision agriculture, harvest tracking, fertigation, EC pH, weather, satellite, analytics"/><meta name="apple-mobile-web-app-capable" content="yes"/><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/><meta name="apple-mobile-web-app-title" content="Elite Agro Cloud"/><meta name="mobile-web-app-capable" content="yes"/><meta name="format-detection" content="telephone=no"/><meta property="og:type" content="website"/><meta property="og:title" content="AgroCloud — Elite Agro Cloud"/><meta property="og:description" content="Precision agriculture platform for harvest tracking, fertigation management, weather monitoring, and real-time farm analytics."/><meta property="og:image" content="./logo512.png"/><link rel="apple-touch-icon" href="./logo192.png"/><link rel="apple-touch-icon" sizes="180x180" href="./logo192.png"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=JetBrains+Mono:wght@500&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap"/><style>html{background:#f5f6f3}html[data-theme=dark]{background:#0c100e}</style><script>try{var m=localStorage.getItem("almaha_theme_mode");("dark"===m||"system"===m&&matchMedia("(prefers-color-scheme: dark)").matches)&&document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script><link rel="manifest" href="./manifest.json"/><title>Elite Agro Cloud</title><script defer="defer" src="./static/js/main.52ff290d.js"></script><link href="./static/css/main.8e8e840b.css" rel="stylesheet"></head><body><noscript>You need to enable JavaScript to run this app.</noscript><div id="root"></div></body></html>
