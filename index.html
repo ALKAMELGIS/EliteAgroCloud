@@ -892,6 +892,20 @@
     });
   }
   window.__devSat={cfg:satCfg,tileUrl:satTileUrl,owm:owmKey};
+  /* A configuration saved on this device earlier can go stale: its layer renamed or removed, or the
+     ID no longer valid. Every image then failed and the index stayed blank on that browser only.
+     It is checked once per load: a missing layer is picked again, and an ID that no longer works
+     gives way to the organisation's (when there is one). */
+  try{ (function(){ var c=satCfg(); if(!c) return;
+    satTest(c.id,c.service||'sentinel-hub').then(function(t){
+      var cur=satCfg(); if(!cur||cur.id!==c.id) return;
+      if(t&&t.success){ var ids=(t.layers||[]).map(function(l){return l.id;});
+        if(ids.indexOf(cur.layer)<0||t.service!==(cur.service||'sentinel-hub')){ localStorage.setItem(SAT_KEY,JSON.stringify({id:t.id,service:t.service,label:cur.label||null,layer:pickLayer(t.layers)})); try{ window.dispatchEvent(new Event('agro:satellite-config')); }catch(e){} }
+        return; }
+      if(ORG_KEYS.sat&&UUID.test(ORG_KEYS.sat)&&ORG_KEYS.sat!==c.id){
+        satTest(ORG_KEYS.sat,ORG_KEYS.satService||'sentinel-hub').then(function(o){ if(o&&o.success){ localStorage.setItem(SAT_KEY,JSON.stringify({id:o.id,service:o.service,label:'Organisation',layer:pickLayer(o.layers)})); try{ window.dispatchEvent(new Event('agro:satellite-config')); }catch(e){} } }).catch(function(){}); }
+    }).catch(function(){});
+  })(); }catch(e){}
   /* First visit on a device: set up satellite imagery from the organisation's configuration ID. */
   try{ if(!satCfg()&&ORG_KEYS.sat&&UUID.test(ORG_KEYS.sat)){ satTest(ORG_KEYS.sat,ORG_KEYS.satService||'sentinel-hub').then(function(t){ if(t&&t.success&&!satCfg()) localStorage.setItem(SAT_KEY,JSON.stringify({id:t.id,service:t.service,label:'Organisation',layer:pickLayer(t.layers)})); try{ window.dispatchEvent(new Event('agro:satellite-config')); }catch(e){} }).catch(function(){}); } }catch(e){}
   /* Full import of Agro_Structures on this device (same rules as the server):
