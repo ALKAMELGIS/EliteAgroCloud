@@ -886,6 +886,12 @@
      the same index scripts the server uses. */
   var SAT_KEY='agro_device_sentinel';
   var SAT_URL={'sentinel-hub':'https://services.sentinel-hub.com/ogc/','copernicus':'https://sh.dataspace.copernicus.eu/ogc/'};
+  /* With the demo proxy (worker/demo-proxy) the page carries no keys: weather and satellite go through it. */
+  var PROXY=String(window.__AGRO_DEMO_PROXY__||'').replace(/\/+$/,'');
+  var PROXY_ID='00000000-0000-4000-8000-000000000000';
+  if(PROXY) SAT_URL.proxy=PROXY+'/sh/';
+  function viaProxy(u){ if(!PROXY||String(u).indexOf('appid=proxy')<0) return u;
+    return String(u).replace(/[?&]appid=proxy/,'').replace('https://api.openweathermap.org/',PROXY+'/owm/').replace('https://tile.openweathermap.org/map/',PROXY+'/owm-tile/'); }
   var UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var RAMPS={VEG:[[-0.2,'0xa50026'],[0,'0xd73027'],[0.1,'0xf46d43'],[0.2,'0xfdae61'],[0.3,'0xfee08b'],[0.4,'0xd9ef8b'],[0.5,'0xa6d96a'],[0.6,'0x66bd63'],[0.7,'0x1a9850'],[0.9,'0x006837']],
     WATER:[[-0.8,'0x7a4a1d'],[-0.6,'0xa8742f'],[-0.4,'0xd3a85a'],[-0.2,'0xefd9a1'],[-0.1,'0xe9efe4'],[0,'0xbfe3ec'],[0.1,'0x7cc4dc'],[0.3,'0x3d97c9'],[0.5,'0x1f62a8'],[0.8,'0x0b3077']],
@@ -907,7 +913,7 @@
     return '//VERSION=3\nfunction setup(){return{input:'+JSON.stringify(inp)+',output:{bands:4,sampleType:"UINT8"}}}\nfunction evaluatePixel(s){const v='+d.e+'; if(!isFinite(v)||!s.dataMask) return [0,0,0,0]; const n=Math.round(Math.max(0,Math.min(1,(v-('+r[0]+'))/('+(r[1]-r[0])+')))*65535); let cloud=0; if([3,8,9,10].indexOf(s.SCL)>=0){cloud=Math.max(2,Math.min(255,Math.round(2.5*(0.2126*s.B04+0.7152*s.B03+0.0722*s.B02)*255)));} return [Math.floor(n/256), n%256, cloud, 255];}'; }
   function b64(t){ return btoa(unescape(encodeURIComponent(t))); }
   /* Organisation keys built into this site at publish time (GitHub secrets); never in the code. */
-  var ORG_KEYS=window.__AGRO_DEMO_KEYS__||{};
+  var ORG_KEYS=window.__AGRO_DEMO_KEYS__||(PROXY?{owm:'proxy',sat:PROXY_ID,satService:'proxy',satLayer:window.__AGRO_DEMO_PROXY_LAYER__||'TRUE_COLOR'}:{});
   var OWM_KEY='agro_device_openweather';
   function owmKey(){ try{ return localStorage.getItem(OWM_KEY)||ORG_KEYS.owm||''; }catch(e){ return ORG_KEYS.owm||''; } }
   function satSaved(){ try{ var c=JSON.parse(localStorage.getItem(SAT_KEY)||'null'); return c&&UUID.test(c.id)?c:null; }catch(e){ return null; } }
@@ -925,13 +931,13 @@
   function satTest(id,service){
     id=String(id||'').trim(); if(id==='USE_SAVED'){ var cc=satCfg(); id=cc?cc.id:''; }
     if(!UUID.test(id)) return Promise.resolve({success:false,message:'The configuration ID must be a UUID (xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx)',layers:[],service:service});
-    var order=service==='copernicus'?['copernicus','sentinel-hub']:['sentinel-hub','copernicus'];
+    var order=service==='proxy'?['proxy']:service==='copernicus'?['copernicus','sentinel-hub']:['sentinel-hub','copernicus'];
     function tryOne(i,last){ if(i>=order.length) return {success:false,message:'Could not read the configuration ('+last+').',layers:[],service:service};
       var svc=order[i];
       return of(SAT_URL[svc]+'wms/'+id+'?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0').then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.text(); }).then(function(x){
         var re=/<Layer[^>]*>\s*<Name>([^<]+)<\/Name>\s*<Title>([^<]*)<\/Title>/g,m,ls=[]; while((m=re.exec(x))) ls.push({id:m[1].trim(),title:(m[2]||m[1]).trim()});
         if(!ls.length) throw new Error('no layers');
-        return {success:true,message:'Connected ('+(svc==='copernicus'?'Copernicus Data Space':'Sentinel Hub')+') · '+ls.length+' layers',layers:ls,service:svc,id:id};
+        return {success:true,message:'Connected ('+(svc==='copernicus'?'Copernicus Data Space':svc==='proxy'?'organisation, through the AgroCloud proxy':'Sentinel Hub')+') · '+ls.length+' layers',layers:ls,service:svc,id:id};
       }).catch(function(e){ return tryOne(i+1,e.message||'network'); }); }
     return Promise.resolve(tryOne(0,''));
   }
@@ -1183,7 +1189,7 @@
     if(owmM){
       var meth=(init&&init.method)||'GET', ob={}; try{ ob=init&&init.body?JSON.parse(init.body):{}; }catch(e){}
       var mask=function(k){ return k?k.slice(0,4)+'••••'+k.slice(-4):null; };
-      var owmTry=function(k){ return of('https://api.openweathermap.org/data/2.5/weather?lat=24.45&lon=54.38&units=metric&appid='+encodeURIComponent(k)).then(function(r){ return r.ok?{success:true,message:'Connected to OpenWeatherMap'}:{success:false,message:r.status===401?'This key is not valid (yet). New keys can take up to 2 hours to work.':'OpenWeatherMap answered '+r.status}; }).catch(function(){ return {success:false,message:'OpenWeatherMap is not reachable'}; }); };
+      var owmTry=function(k){ return of(viaProxy('https://api.openweathermap.org/data/2.5/weather?lat=24.45&lon=54.38&units=metric&appid='+encodeURIComponent(k))).then(function(r){ return r.ok?{success:true,message:'Connected to OpenWeatherMap'}:{success:false,message:r.status===401?'This key is not valid (yet). New keys can take up to 2 hours to work.':'OpenWeatherMap answered '+r.status}; }).catch(function(){ return {success:false,message:'OpenWeatherMap is not reachable'}; }); };
       if(owmM[1]==='settings/openweather/key'){ try{ localStorage.removeItem(OWM_KEY); }catch(e){} return Promise.resolve(jsonRes(ok({hasKey:!!owmKey(),keyMasked:mask(owmKey())}))); }
       if(owmM[1]==='settings/openweather/test'){ var tk=ob.apiKey==='USE_SAVED'?owmKey():String(ob.apiKey||'').trim(); return (tk?owmTry(tk):Promise.resolve({success:false,message:'Enter an API key first'})).then(function(t){ return jsonRes(ok(t)); }); }
       if(owmM[1]==='settings/openweather'&&meth==='PUT'){ var nk=String(ob.apiKey||'').trim(); if(nk){ try{ localStorage.setItem(OWM_KEY,nk); }catch(e){} } return Promise.resolve(jsonRes(ok({hasKey:!!owmKey(),keyMasked:mask(owmKey())}))); }
@@ -1191,7 +1197,7 @@
       if(owmM[1]==='weather/status') return Promise.resolve(jsonRes(ok({configured:!!owmKey()})));
       var k2=owmKey(); if(!k2) return Promise.resolve(new Response(JSON.stringify({success:false,error:{message:'No OpenWeatherMap key'}}),{status:400,headers:{'Content-Type':'application/json'}}));
       var qw={}; (url.split('?')[1]||'').split('&').forEach(function(kv){ var a=kv.split('='); if(a[0]) qw[a[0]]=decodeURIComponent(a[1]||''); });
-      return of('https://api.openweathermap.org/data/2.5/weather?units=metric&lat='+encodeURIComponent(qw.lat)+'&lon='+encodeURIComponent(qw.lon)+'&appid='+encodeURIComponent(k2)).then(function(r){ if(!r.ok) throw new Error('OpenWeatherMap '+r.status); return r.json(); }).then(function(w){
+      return of(viaProxy('https://api.openweathermap.org/data/2.5/weather?units=metric&lat='+encodeURIComponent(qw.lat)+'&lon='+encodeURIComponent(qw.lon)+'&appid='+encodeURIComponent(k2))).then(function(r){ if(!r.ok) throw new Error('OpenWeatherMap '+r.status); return r.json(); }).then(function(w){
         var m=w.main||{}; return jsonRes(ok({date:new Date().toISOString().slice(0,10),temperature:{max:m.temp_max,min:m.temp_min,avg:m.temp,feelsLike:m.feels_like},humidity:m.humidity,rainfall:(w.rain&&w.rain['1h'])||0,pressure:m.pressure,windSpeed:(w.wind||{}).speed,windDirection:(w.wind||{}).deg,clouds:(w.clouds||{}).all,description:((w.weather||[])[0]||{}).description||'',icon:((w.weather||[])[0]||{}).icon||''}));
       }).catch(function(e){ return new Response(JSON.stringify({success:false,error:{message:e.message}}),{status:502,headers:{'Content-Type':'application/json'}}); });
     }
@@ -1296,7 +1302,7 @@
     get:function(){ return d.get.call(this); },
     set:function(v){ if(typeof v==='string'&&v.indexOf('/satellite/wms')>=0){ try{ v=(window.__devSat&&window.__devSat.tileUrl(v))||tile(v); }catch(e){} } else if(typeof v==='string'){ var w=wxTile(v); if(w) v=w; } d.set.call(this,v); }});
   /* Weather map tiles (GIS map weather layers): OpenWeatherMap straight from the browser with the device or organisation key. */
-  function wxTile(u){ var m=String(u).match(/\/weather\/tiles\/(temp_new|wind_new|precipitation_new|clouds_new|pressure_new)\/(\d+)\/(\d+)\/(\d+)(\.png)?/); if(!m) return null; var k=window.__devSat&&window.__devSat.owm?window.__devSat.owm():''; return k?'https://tile.openweathermap.org/map/'+m[1]+'/'+m[2]+'/'+m[3]+'/'+m[4]+'.png?appid='+encodeURIComponent(k):BLANK; }
+  function wxTile(u){ var m=String(u).match(/\/weather\/tiles\/(temp_new|wind_new|precipitation_new|clouds_new|pressure_new)\/(\d+)\/(\d+)\/(\d+)(\.png)?/); if(!m) return null; var k=window.__devSat&&window.__devSat.owm?window.__devSat.owm():''; return k?(window.__AGRO_DEMO_PROXY__&&k==='proxy'?String(window.__AGRO_DEMO_PROXY__).replace(/\/+$/,'')+'/owm-tile/'+m[1]+'/'+m[2]+'/'+m[3]+'/'+m[4]+'.png':'https://tile.openweathermap.org/map/'+m[1]+'/'+m[2]+'/'+m[3]+'/'+m[4]+'.png?appid='+encodeURIComponent(k)):BLANK; }
   var of=window.fetch;
   window.fetch=function(u,o){ var s=typeof u==='string'?u:(u&&u.url)||''; if(s.indexOf('/satellite/wms')>=0){ var live=window.__devSat&&window.__devSat.tileUrl(s); return of(live||tile(s)); } var w=wxTile(s); if(w) return of(w); return of.apply(this,arguments); };
 })();
