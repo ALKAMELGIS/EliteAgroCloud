@@ -179,6 +179,29 @@
     var hits=sib.filter(function(x){ var ob=geoBBox(x.geometry); var w=Math.min(b[2],ob[2])-Math.max(b[0],ob[0]), h=Math.min(b[3],ob[3])-Math.max(b[1],ob[1]); return w>eps&&h>eps; });
     if(hits.length) issues.push({code:'overlap',message:'Overlaps '+hits.map(function(x){return x.key_id;}).join(', ')+'.',keys:hits.map(function(x){return x.key_id;})});
     return {ok:!issues.length,issues:issues,area_ha:area}; }
+  /* Demo plantation codes (sample data, labelled DEMO-) on demo locations (Farm_Code stands in for Location_ID, which the shipped copy predates). */
+  function demoPlantList(){
+    if(!window.__demoPlant) window.__demoPlant=[
+        {id:'dp1',plantation_code:'DEMO-2425-0112',location_id:'UOMAHNH007',season:'2024-25',status:'closed',opened_on:'2024-09-01',closed_on:'2025-05-30',source:'sage'},
+        {id:'dp2',plantation_code:'DEMO-2526-0087',location_id:'UOMAHNH007',season:'2025-26',status:'closed',opened_on:'2025-09-01',closed_on:'2026-01-15',source:'sage'},
+        {id:'dp3',plantation_code:'DEMO-2526-0143',location_id:'UOMAHNH007',season:'2025-26',status:'open',opened_on:'2026-01-16',closed_on:null,source:'sage'}];
+    return window.__demoPlant; }
+  function demoLocations(fc,url){
+    var q={}; (url.split('?')[1]||'').split('&').forEach(function(p){var kv=p.split('='); if(kv[0]) q[decodeURIComponent(kv[0])]=decodeURIComponent(kv[1]||'');});
+    var PL=demoPlantList(), by={}, seen={}, path=url.replace(/^https?:\/\/[^/]+/,'').replace(/^.*\/api\/v1/,'').split('?')[0];
+    PL.forEach(function(p){ var k=String(p.location_id||'').toUpperCase(); if(!by[k]) by[k]=[]; by[k].push(p); });
+    var all=[]; ((fc&&fc.features)||[]).forEach(function(f){ var pr=f.properties||{}, id=pr.Location_ID||pr.Farm_Code; if(!id||seen[String(id).toUpperCase()]) return; seen[String(id).toUpperCase()]=1;
+      var ps=by[String(id).toUpperCase()]||[], open=ps.filter(function(p){return p.status==='open';});
+      all.push({location_id:String(id),field_name:pr.Farm_Name||null,structure:STRUCT_NAME[pr.Structure_Type]||null,area_ha:pr.Area_ha!=null?Number(pr.Area_ha):null,plantations:ps.length,open_code:open[0]?open[0].plantation_code:null,open_count:open.length,status:open.length?'open':ps.length?'closed':'none',_g:f.geometry}); });
+    all.sort(function(a,b){ return a.location_id<b.location_id?-1:1; });
+    var m=path.match(/^\/plantations\/locations\/([^/]+)$/);
+    if(m&&m[1]!=='shapes'){ var id=decodeURIComponent(m[1]).toUpperCase(), h=all.filter(function(x){return x.location_id.toUpperCase()===id;})[0]||{location_id:decodeURIComponent(m[1])}; var hh={}; for(var k in h) if(k!=='_g') hh[k]=h[k];
+      return {location:hh,plantations:(by[id]||[]).slice().sort(function(a,b){return String(a.opened_on).localeCompare(String(b.opened_on));}),records:[],versions:[],lineage:[]}; }
+    var qq=(q.q||'').toUpperCase(), rows=all.filter(function(x){ return (!qq||x.location_id.toUpperCase().indexOf(qq)>=0||String(x.field_name||'').toUpperCase().indexOf(qq)>=0)&&(q.filter==='open'?x.status==='open':q.filter==='empty'?x.status==='none':true); });
+    if(path==='/plantations/locations/shapes') return {type:'FeatureCollection',features:rows.filter(function(x){return x._g;}).map(function(x){return {type:'Feature',geometry:x._g,properties:{id:x.location_id,status:x.status,open_code:x.open_code}};})};
+    var lim=Number(q.limit)||50, off=Number(q.offset)||0;
+    return {rows:rows.slice(off,off+lim).map(function(x){ var o={}; for(var k in x) if(k!=='_g') o[k]=x[k]; return o; }),total:rows.length,all:all.length,open:all.filter(function(x){return x.status==='open';}).length,limit:lim,offset:off}; }
+  var STRUCT_NAME={1000:'Greenhouse',1001:'Nethouse',1002:'Glasshouse',1003:'Retractable Roof Houses',1004:'Cravo',1005:'Dates Farm',1006:'PIVOT',1007:'Farm Plots'};
   function body(url,method,reqBody){
     var path=url.replace(/^https?:\/\/[^/]+/,'').replace(/^.*\/api\/v1/,'').split('?')[0];
     var q={}; (url.split('?')[1]||'').split('&').forEach(function(p){var kv=p.split('='); if(kv[0]) q[decodeURIComponent(kv[0])]=decodeURIComponent(kv[1]||'');});
@@ -798,10 +821,7 @@
     }
     if(path.indexOf('/plantations')===0){
       // Demo plantation codes (sample data, labelled DEMO-): the real rules live in plantations.service.ts.
-      if(!window.__demoPlant) window.__demoPlant=[
-        {id:'dp1',plantation_code:'DEMO-2425-0112',location_id:'MH-S1-NH-07',season:'2024-25',status:'closed',opened_on:'2024-09-01',closed_on:'2025-05-30',source:'sage'},
-        {id:'dp2',plantation_code:'DEMO-2526-0087',location_id:'MH-S1-NH-07',season:'2025-26',status:'closed',opened_on:'2025-09-01',closed_on:'2026-01-15',source:'sage'},
-        {id:'dp3',plantation_code:'DEMO-2526-0143',location_id:'MH-S1-NH-07',season:'2025-26',status:'open',opened_on:'2026-01-16',closed_on:null,source:'sage'}];
+      demoPlantList();
       var PL=window.__demoPlant, ROLES=[['locationId','Location ID',1,['Location_ID','Location ID','LocationID']],['plantationCode','Plantation code',1,['Plantation_Product','Plantation_Code','Plantation Code','Code']],['season','Season',0,['Season','Fiscal_Year','Year']],['status','Status',0,['Status']],['openedOn','Opened on',0,['Start_Date','Start Date','Open_Date','Creation_Date']],['closedOn','Closed on',0,['End_Date','End Date','Closed_Date']],['description','Description',0,['Description']],['costCentre','Cost centre',0,['Cost_Centre','Cost Center','Cost Centre']],['crop','Crop',0,['Crop','Crop_Type']],['variety','Variety',0,['Variety']]];
       if(path==='/plantations/summary'){ var lk=CONN.filter(function(c){return c.id!=='layer77';})[0], ol={}; PL.forEach(function(p){ if(p.status==='open'&&p.location_id) ol[p.location_id]=1; });
         return ok({locations:lk&&lk.linked_features||0,withOpenPlantation:lk&&lk.linked_features?Object.keys(ol).length:0,codesWithoutLocation:lk&&lk.linked_features?0:PL.length,openPlantations:PL.filter(function(p){return p.status==='open';}).length}); }
@@ -1302,6 +1322,9 @@
     if(isApi(url)&&/\/fields(\?|$)/.test(url)&&(!init||!init.method||init.method==='GET')){
       return autoLink().then(function(){ return jsonRes(body(url,'GET',null)); });
     }
+    if(isApi(url)&&/\/plantations\/locations/.test(url)){
+      return fastLayer().then(function(fc){ return jsonRes(ok(demoLocations(fc,url))); });
+    }
     if(isApi(url)&&/\/gis\/layers\/demo-struct\/features(\?|$)/.test(url)){
       return fastLayer().then(function(fc){ return jsonRes(ok(demoCrops(fc))); });
     }
@@ -1790,4 +1813,4 @@
     return prevFetch.apply(this, arguments);
   };
 }());
-</script><link rel="icon" href="./favicon.ico"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/><meta name="theme-color" content="#f5f6f3" media="(prefers-color-scheme: light)"/><meta name="theme-color" content="#0c100e" media="(prefers-color-scheme: dark)"/><meta name="color-scheme" content="light dark"/><meta name="description" content="AgroCloud Management — precision agriculture, harvest tracking, fertigation, weather monitoring, and real-time analytics for modern farming operations."/><meta name="keywords" content="farm management, precision agriculture, harvest tracking, fertigation, EC pH, weather, satellite, analytics"/><meta name="apple-mobile-web-app-capable" content="yes"/><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/><meta name="apple-mobile-web-app-title" content="Elite Agro Cloud"/><meta name="mobile-web-app-capable" content="yes"/><meta name="format-detection" content="telephone=no"/><meta property="og:type" content="website"/><meta property="og:title" content="AgroCloud — Elite Agro Cloud"/><meta property="og:description" content="Precision agriculture platform for harvest tracking, fertigation management, weather monitoring, and real-time farm analytics."/><meta property="og:image" content="./logo512.png"/><link rel="apple-touch-icon" href="./logo192.png"/><link rel="apple-touch-icon" sizes="180x180" href="./logo192.png"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=JetBrains+Mono:wght@500&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap"/><style>html{background:#f5f6f3}html[data-theme=dark]{background:#0c100e}</style><script>try{var m=localStorage.getItem("almaha_theme_mode");("dark"===m||"system"===m&&matchMedia("(prefers-color-scheme: dark)").matches)&&document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script><link rel="manifest" href="./manifest.json"/><title>Elite Agro Cloud</title><script defer="defer" src="./static/js/main.6f93b253.js"></script><link href="./static/css/main.8e8e840b.css" rel="stylesheet"></head><body><noscript>You need to enable JavaScript to run this app.</noscript><div id="root"></div></body></html>
+</script><link rel="icon" href="./favicon.ico"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/><meta name="theme-color" content="#f5f6f3" media="(prefers-color-scheme: light)"/><meta name="theme-color" content="#0c100e" media="(prefers-color-scheme: dark)"/><meta name="color-scheme" content="light dark"/><meta name="description" content="AgroCloud Management — precision agriculture, harvest tracking, fertigation, weather monitoring, and real-time analytics for modern farming operations."/><meta name="keywords" content="farm management, precision agriculture, harvest tracking, fertigation, EC pH, weather, satellite, analytics"/><meta name="apple-mobile-web-app-capable" content="yes"/><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/><meta name="apple-mobile-web-app-title" content="Elite Agro Cloud"/><meta name="mobile-web-app-capable" content="yes"/><meta name="format-detection" content="telephone=no"/><meta property="og:type" content="website"/><meta property="og:title" content="AgroCloud — Elite Agro Cloud"/><meta property="og:description" content="Precision agriculture platform for harvest tracking, fertigation management, weather monitoring, and real-time farm analytics."/><meta property="og:image" content="./logo512.png"/><link rel="apple-touch-icon" href="./logo192.png"/><link rel="apple-touch-icon" sizes="180x180" href="./logo192.png"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=JetBrains+Mono:wght@500&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap"/><style>html{background:#f5f6f3}html[data-theme=dark]{background:#0c100e}</style><script>try{var m=localStorage.getItem("almaha_theme_mode");("dark"===m||"system"===m&&matchMedia("(prefers-color-scheme: dark)").matches)&&document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script><link rel="manifest" href="./manifest.json"/><title>Elite Agro Cloud</title><script defer="defer" src="./static/js/main.d3d0b88b.js"></script><link href="./static/css/main.8e8e840b.css" rel="stylesheet"></head><body><noscript>You need to enable JavaScript to run this app.</noscript><div id="root"></div></body></html>
