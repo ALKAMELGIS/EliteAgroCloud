@@ -60,11 +60,12 @@
     role:'worker',email:'user'+i+'@farm.test',ec_in:2.1,ph_in:6.1,ec_out:2.6,ph_out:6.4,drain:28+i,temperature:30+i,humidity:50+i,notes:'Routine check',unit:'kg',category:'Fertilizer',is_active:true,count:i+2,harvest_qty:120+i*13,total_quantity:120+i*13};});
   var SEASONS=[{id:'season1',name:'2025-2026',status:'open',start_date:'2025-09-01',end_date:'2026-12-31',startDate:'2025-09-01',endDate:'2026-12-31'}];
   var REPORT={url:'',layer:{name:'Agro_Structures',featureCount:412,geometryType:'esriGeometryPolygon',globalIdField:'GlobalID',editable:false,
-    fields:['OBJECTID','ProjectCode','Country','ZONE_ID','SITE','Site_Code','Farm_Code','Farm_Name','Structure_Type','Category','Status','Area_ha','GlobalID'].map(function(n){return {name:n,alias:n,type:n==='OBJECTID'?'OID':'String'};}),types:[]},
-    mapping:{globalId:'GlobalID',zoneId:'ZONE_ID',farmCode:'Farm_Code',farmName:'Farm_Name',site:'SITE',siteCode:'Site_Code',structureType:'Structure_Type'},
-    keyRoles:[{role:'globalId',label:'Global ID (stable feature id)',required:true},{role:'zoneId',label:'Zone',required:true},{role:'farmCode',label:'Farm code',required:true},
-      {role:'farmName',label:'Farm / structure name',required:false},{role:'site',label:'Site',required:false},{role:'siteCode',label:'Site code',required:false},{role:'structureType',label:'Structure type',required:false}],
-    keys:{duplicates:[{zone:'DB',farmCode:'DB-GH-07',count:2}],duplicateCount:1,uniqueKeys:409,missingZone:0,missingFarmCode:0,notApplicableSiteCode:'3',
+    fields:['OBJECTID','Location_ID','ProjectCode','Country','ZONE_ID','SITE','Site_Code','Farm_Code','Farm_Name','Structure_Type','Category','Status','Area_ha','Creation_Date','Modified_Date','GlobalID'].map(function(n){return {name:n,alias:n,type:n==='OBJECTID'?'OID':/_Date$/.test(n)?'Date':n==='GlobalID'?'GlobalID':'String'};}),types:[]},
+    mapping:{locationId:'Location_ID',globalId:'GlobalID',zoneId:'ZONE_ID',farmCode:'Farm_Code',farmName:'Farm_Name',site:'SITE',siteCode:'Site_Code',structureType:'Structure_Type',creationDate:'Creation_Date',editDate:'Modified_Date'},
+    keyRoles:[{role:'locationId',label:'Location ID (the land, never reused)',required:true},{role:'globalId',label:'Global ID (stable feature id)',required:true},{role:'zoneId',label:'Zone',required:true},{role:'farmCode',label:'Farm code',required:true},
+      {role:'farmName',label:'Farm / structure name',required:false},{role:'site',label:'Site',required:false},{role:'siteCode',label:'Site code',required:false},{role:'structureType',label:'Structure type',required:false},
+      {role:'creationDate',label:'Creation date',required:false},{role:'editDate',label:'Modified date',required:false}],
+    keys:{duplicates:[{zone:'DB',farmCode:'DB-GH-07',count:2}],duplicateCount:1,uniqueKeys:409,uniqueLocations:412,locationDuplicates:[],locationDuplicateCount:0,missingLocation:0,missingZone:0,missingFarmCode:0,notApplicableSiteCode:'3',
       zones:ZONES.map(function(z,i){return {value:z[0],count:60-i*5};}),sites:[{value:'1 · Site 1',count:220},{value:'2 · Site 2',count:120},{value:'3 · Not Applicable',count:72}],
       structureTypes:[{value:'Greenhouse',count:180},{value:'Nethouse',count:120},{value:'Farm Plots',count:70},{value:'PIVOT',count:42}]},
     agroCloud:{matchedByGlobalId:371,matchedByKey:0,unmatched:41,zonesOnlyInLayer:[],zonesOnlyInAgroCloud:[]},
