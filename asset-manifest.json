@@ -1,10 +1,10 @@
 {
   "files": {
     "main.css": "./static/css/main.8e8e840b.css",
-    "main.js": "./static/js/main.3fb2714f.js",
+    "main.js": "./static/js/main.2d006e5f.js",
     "static/js/7279.e8effafb.chunk.js": "./static/js/7279.e8effafb.chunk.js",
     "static/js/9719.1c0f96b3.chunk.js": "./static/js/9719.1c0f96b3.chunk.js",
-    "static/js/3561.84631bdd.chunk.js": "./static/js/3561.84631bdd.chunk.js",
+    "static/js/3561.0f18fb9d.chunk.js": "./static/js/3561.0f18fb9d.chunk.js",
     "static/js/1919.0e6f69ac.chunk.js": "./static/js/1919.0e6f69ac.chunk.js",
     "static/js/4505.a83c8f51.chunk.js": "./static/js/4505.a83c8f51.chunk.js",
     "static/js/618.9f90a6e0.chunk.js": "./static/js/618.9f90a6e0.chunk.js",
@@ -24,7 +24,7 @@
     "static/js/132.ddaf34ef.chunk.js": "./static/js/132.ddaf34ef.chunk.js",
     "static/js/3634.e99c4867.chunk.js": "./static/js/3634.e99c4867.chunk.js",
     "static/css/1459.d6bfd15f.chunk.css": "./static/css/1459.d6bfd15f.chunk.css",
-    "static/js/1459.e8880dac.chunk.js": "./static/js/1459.e8880dac.chunk.js",
+    "static/js/1459.c1680a8d.chunk.js": "./static/js/1459.c1680a8d.chunk.js",
     "static/js/9542.8d428af3.chunk.js": "./static/js/9542.8d428af3.chunk.js",
     "static/js/7951.b4379060.chunk.js": "./static/js/7951.b4379060.chunk.js",
     "static/js/1276.f2d5355d.chunk.js": "./static/js/1276.f2d5355d.chunk.js",
@@ -32,7 +32,7 @@
     "static/js/2155.fcecffb8.chunk.js": "./static/js/2155.fcecffb8.chunk.js",
     "static/js/6199.05bc55b5.chunk.js": "./static/js/6199.05bc55b5.chunk.js",
     "static/css/4237.d6bfd15f.chunk.css": "./static/css/4237.d6bfd15f.chunk.css",
-    "static/js/4237.6b1b14e8.chunk.js": "./static/js/4237.6b1b14e8.chunk.js",
+    "static/js/4237.65478481.chunk.js": "./static/js/4237.65478481.chunk.js",
     "static/js/4621.434e2970.chunk.js": "./static/js/4621.434e2970.chunk.js",
     "static/js/387.efd960e9.chunk.js": "./static/js/387.efd960e9.chunk.js",
     "static/js/8006.efd960e9.chunk.js": "./static/js/8006.efd960e9.chunk.js",
@@ -112,7 +112,7 @@
     "static/js/8329.2e4c8369.chunk.js": "./static/js/8329.2e4c8369.chunk.js",
     "static/js/8206.7c3991e9.chunk.js": "./static/js/8206.7c3991e9.chunk.js",
     "static/js/8449.37e80429.chunk.js": "./static/js/8449.37e80429.chunk.js",
-    "static/js/8296.8bfd2e1b.chunk.js": "./static/js/8296.8bfd2e1b.chunk.js",
+    "static/js/8296.9e9895b2.chunk.js": "./static/js/8296.9e9895b2.chunk.js",
     "static/js/5712.7070ebef.chunk.js": "./static/js/5712.7070ebef.chunk.js",
     "static/js/7578.0a680bc1.chunk.js": "./static/js/7578.0a680bc1.chunk.js",
     "static/js/5010.c882fa0e.chunk.js": "./static/js/5010.c882fa0e.chunk.js",
@@ -152,8 +152,8 @@
     "static/css/9538.b6afab7c.chunk.css": "./static/css/9538.b6afab7c.chunk.css",
     "static/js/9538.27686553.chunk.js": "./static/js/9538.27686553.chunk.js",
     "static/js/2926.a37d958f.chunk.js": "./static/js/2926.a37d958f.chunk.js",
-    "static/css/6329.78f61d0d.chunk.css": "./static/css/6329.78f61d0d.chunk.css",
-    "static/js/6329.2595f161.chunk.js": "./static/js/6329.2595f161.chunk.js",
+    "static/css/6849.78f61d0d.chunk.css": "./static/css/6849.78f61d0d.chunk.css",
+    "static/js/6849.a86dd601.chunk.js": "./static/js/6849.a86dd601.chunk.js",
     "static/js/2307.0a742dd2.chunk.js": "./static/js/2307.0a742dd2.chunk.js",
     "static/js/4214.6017626b.chunk.js": "./static/js/4214.6017626b.chunk.js",
     "static/js/7787.17077282.chunk.js": "./static/js/7787.17077282.chunk.js",
@@ -195,7 +195,7 @@
     "static/js/4982.d664b984.chunk.js": "./static/js/4982.d664b984.chunk.js",
     "static/js/2315.3c6be09c.chunk.js": "./static/js/2315.3c6be09c.chunk.js",
     "static/js/545.b1d0045a.chunk.js": "./static/js/545.b1d0045a.chunk.js",
-    "static/js/8976.453fe781.chunk.js": "./static/js/8976.453fe781.chunk.js",
+    "static/js/5440.701ff770.chunk.js": "./static/js/5440.701ff770.chunk.js",
     "static/js/900.d1e0dcd3.chunk.js": "./static/js/900.d1e0dcd3.chunk.js",
     "static/js/8706.d2d905aa.chunk.js": "./static/js/8706.d2d905aa.chunk.js",
     "static/media/noto-naskh-arabic-arabic-600-normal.woff2": "./static/media/noto-naskh-arabic-arabic-600-normal.eaedb835898a5f3f0ce6.woff2",
@@ -208,6 +208,6 @@
   },
   "entrypoints": [
     "static/css/main.8e8e840b.css",
-    "static/js/main.3fb2714f.js"
+    "static/js/main.2d006e5f.js"
   ]
 }
