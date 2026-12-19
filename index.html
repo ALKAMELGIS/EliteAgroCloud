@@ -356,7 +356,7 @@
       if(/^\/iot\/devices\/[^/]+\/rotate-key$/.test(path)) return ok({key:'iotk_demo_'+Math.random().toString(36).slice(2,14)});
       if(path==='/iot/devices') return ok(IOT.map(function(d){ return {id:d.device_id,name:d.device,kind:d.kind,field:d.field,channels:d.ch.map(function(c){ return {id:c[0],key:c[1],quantity:c[2],unit:c[3]}; })}; }));
     }
-    if(path==='/ai/status') return ok({configured:true,provider:'demo',model:'demo',providers:[{id:'anthropic',label:'Claude',ready:true,model:'demo',active:true},{id:'google',label:'Gemini',ready:true,model:'demo',active:false},{id:'agrocloud',label:'AgroCloud AI',ready:true,model:'demo (local)',active:false}]});
+    if(path==='/ai/status') return ok({configured:true,provider:'demo',model:'demo',providers:[{id:'anthropic',label:'Claude',ready:true,model:'demo',active:true},{id:'agrocloud',label:'AgroCloud AI',ready:true,model:'demo (local)',active:false}]});
     /* AgroCloud Brain in the demo: kept in this browser only, starts empty (no invented notes). */
     if(path==='/ai/brain'||/^\/ai\/brain\/\d+$/.test(path)){
       var BK='agro.demo.brain', bl=[]; try{ bl=JSON.parse(localStorage.getItem(BK)||'[]'); }catch(e){ bl=[]; }
